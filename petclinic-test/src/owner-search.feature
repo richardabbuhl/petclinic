@@ -24,7 +24,23 @@ Feature: Search owners by last name
       | Zzzz   |                              |
 
   @generate_sequence
-  Scenario: Searching with an empty last name lists every owner
+  Scenario: Searching with an empty last name lists the first page of all owners
     When I open the owners page
     And I search owners for ""
-    Then every owner in the clinic is listed
+    Then the first page of owners by name is listed
+
+  Scenario: Page through the owners, sorted by name
+    When I open the owners page
+    And I show 5 owners per page
+    And I go to the next page
+    Then the owners listed are, in order: "John Dolittle, Argus Filch, Mister Geppetto, Hermione Granger, Rubeus Hagrid"
+    When I reload the page
+    Then the owners listed are, in order: "John Dolittle, Argus Filch, Mister Geppetto, Hermione Granger, Rubeus Hagrid"
+
+  Scenario: Sort the owners by city, then reverse it
+    When I open the owners page
+    And I search owners for "Potter"
+    And I sort owners by city
+    Then the owners listed are, in order: "Harry Potter, Beatrix Potter"
+    When I sort owners by city
+    Then the owners listed are, in order: "Beatrix Potter, Harry Potter"

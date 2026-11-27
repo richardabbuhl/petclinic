@@ -15,7 +15,10 @@ export interface paths {
     patch: operations["redirectToSwagger_4"];
   };
   "/api/owners": {
-    /** List owners */
+    /**
+     * List one page of owners
+     * @description sort: name|city followed by ,asc or ,desc; size: 5, 10 or 20. Anything else is a 400.
+     */
     get: operations["listOwners"];
     /** Create an owner */
     post: operations["addOwner"];
@@ -169,6 +172,27 @@ export interface components {
        * @example 6085551023
        */
       telephone: string;
+    };
+    /** @description One page of owners, in the requested order. */
+    OwnerPageDto: {
+      content: components["schemas"]["OwnerDto"][];
+      /**
+       * Format: int32
+       * @description 0-based page index
+       * @example 0
+       */
+      page: number;
+      /**
+       * Format: int32
+       * @example 10
+       */
+      size: number;
+      /**
+       * Format: int64
+       * @description Owners matching the filter, across all pages
+       * @example 42
+       */
+      totalElements: number;
     };
     PetDto: {
       /**
@@ -553,18 +577,24 @@ export interface operations {
       };
     };
   };
-  /** List owners */
+  /**
+   * List one page of owners
+   * @description sort: name|city followed by ,asc or ,desc; size: 5, 10 or 20. Anything else is a 400.
+   */
   listOwners: {
     parameters: {
       query?: {
         lastName?: string;
+        page?: number;
+        size?: number;
+        sort?: string;
       };
     };
     responses: {
       /** @description OK */
       200: {
         content: {
-          "application/json": components["schemas"]["OwnerDto"][];
+          "application/json": components["schemas"]["OwnerPageDto"];
         };
       };
       /** @description Bad Request */

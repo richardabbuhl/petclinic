@@ -1,7 +1,7 @@
 import {expect, Locator, Page} from '@playwright/test';
 import {OwnerPage} from './OwnerPage';
 
-/** /owners: the search form and the table of the owners it found. */
+/** /owners: the search form and one page of the owners it found. */
 export class OwnersPage {
   readonly heading: Locator;
   readonly lastNameSearch: Locator;
@@ -32,6 +32,23 @@ export class OwnersPage {
   async searchByLastName(lastName: string): Promise<void> {
     await this.lastNameSearch.fill(lastName);
     await this.findOwnerButton.click();
+  }
+
+  async sortByName(): Promise<void> {
+    await this.page.locator('#ownersTable th').getByRole('button', {name: 'Name'}).click();
+  }
+
+  async sortByCity(): Promise<void> {
+    await this.page.locator('#ownersTable th').getByRole('button', {name: 'City'}).click();
+  }
+
+  async showPerPage(size: number): Promise<void> {
+    await this.page.locator('mat-paginator mat-select').click();
+    await this.page.getByRole('option', {name: String(size), exact: true}).click();
+  }
+
+  async nextPage(): Promise<void> {
+    await this.page.getByRole('button', {name: 'Next page'}).click();
   }
 
   async listedOwnerNames(): Promise<string[]> {

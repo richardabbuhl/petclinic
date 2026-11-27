@@ -48,14 +48,15 @@ describe('OwnerService', () => {
     httpTestingController.verify();
   });
 
-  it('should return expected owners (called once)', () => {
+  it('asks for one page of owners, in the given order', () => {
+    const page = {content: expectedOwners, page: 1, size: 5, totalElements: 7};
     ownerService
-      .getOwners()
-      .subscribe((owners) => expect(owners).toEqual(expectedOwners), fail);
+      .getOwners({lastName: '', page: 1, size: 5, sort: 'city,desc'})
+      .subscribe((owners) => expect(owners).toEqual(page), fail);
 
-    const req = httpTestingController.expectOne(ownerService.entityUrl);
+    const req = httpTestingController.expectOne(ownerService.entityUrl + '?page=1&size=5&sort=city,desc');
     expect(req.request.method).toEqual('GET');
-    req.flush(expectedOwners);
+    req.flush(page);
   });
 
   it('search the owner by id', () => {
@@ -132,14 +133,12 @@ describe('OwnerService', () => {
   });
 
   it('search owners by last name prefix', () => {
-    ownerService.searchOwners('Fr').subscribe((owners) => {
-      expect(owners).toEqual(expectedOwners);
-    });
+    ownerService.getOwners({lastName: 'Fr', page: 0, size: 10, sort: 'name,asc'}).subscribe();
 
     const req = httpTestingController.expectOne(
-      ownerService.entityUrl + '?lastName=Fr'
+      ownerService.entityUrl + '?page=0&size=10&sort=name,asc&lastName=Fr'
     );
     expect(req.request.method).toEqual('GET');
-    req.flush(expectedOwners);
+    req.flush({content: [], page: 0, size: 10, totalElements: 0});
   });
 });

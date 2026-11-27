@@ -25,21 +25,34 @@ async function expectOwnersListed(world: PlaywrightWorld, expected: string[]): P
   await expect.poll(listed, {timeout: 10_000}).toEqual([...expected].sort());
 }
 
+async function allOwners(): Promise<{firstName: string; lastName: string}[]> {
+  const owners = [];
+  for (let page = 0; ; page++) {
+    const {data} = await axios.get(`${API_BASE}/owners?size=20&page=${page}`, {timeout: 10_000});
+    owners.push(...data.content);
+    if (owners.length >= data.totalElements || data.content.length === 0) {
+      return owners;
+    }
+  }
+}
+
+async function expectOwnersInOrder(world: PlaywrightWorld, expected: string[]): Promise<void> {
+  const listed = () => new OwnersPage(world.page).listedOwnerNames();
+  await expect.poll(listed, {timeout: 10_000}).toEqual(expected);
+}
+
 /**
- * Remembers every owner the clinic holds, after checking that the ones the
- * Background names are among them — so a changed seed (Flyway's
+ * Checks that the owners the Background names are among those the clinic holds — so a changed seed (Flyway's
  * db/seed/R__seed.sql, which the feature asks for with @fixture:default) fails on
  * the Given instead of looking like a broken search.
  */
 Given('the clinic has these owners', async function (this: PlaywrightWorld, owners: DataTable) {
-  const {data} = await axios.get(`${API_BASE}/owners`, {timeout: 10_000});
-  if (!Array.isArray(data) || data.length === 0) {
+  const names: string[] = (await allOwners()).map(fullName);
+  if (names.length === 0) {
     throw new Error('The API returned no owners — is the backend up, and was the DB reset to ' +
       'the @fixture:default this feature declares?');
   }
-  const names: string[] = data.map(fullName);
   expect(names).toEqual(expect.arrayContaining(owners.raw().map(([name]) => name.trim())));
-  this.allOwnerNames = names;
 });
 
 When('I open the owners page', async function (this: PlaywrightWorld) {
@@ -54,6 +67,27 @@ Then('exactly these owners are listed: {string}', async function (this: Playwrig
   await expectOwnersListed(this, namesIn(owners));
 });
 
-Then('every owner in the clinic is listed', async function (this: PlaywrightWorld) {
-  await expectOwnersListed(this, this.requireAllOwnerNames());
+Then('the first page of owners by name is listed', async function (this: PlaywrightWorld) {
+  const {data} = await axios.get(`${API_BASE}/owners?sort=name,asc`, {timeout: 10_000});
+  await expectOwnersInOrder(this, data.content.map(fullName));
+});
+
+When('I sort owners by city', async function (this: PlaywrightWorld) {
+  await new OwnersPage(this.page).sortByCity();
+});
+
+When('I show {int} owners per page', async function (this: PlaywrightWorld, size: number) {
+  await new OwnersPage(this.page).showPerPage(size);
+});
+
+When('I go to the next page', async function (this: PlaywrightWorld) {
+  await new OwnersPage(this.page).nextPage();
+});
+
+When('I reload the page', async function (this: PlaywrightWorld) {
+  await this.page.reload();
+});
+
+Then('the owners listed are, in order: {string}', async function (this: PlaywrightWorld, owners: string) {
+  await expectOwnersInOrder(this, namesIn(owners));
 });
